@@ -72,7 +72,11 @@ fn handle_commit() -> Result<(), Box<dyn std::error::Error>> {
     let formatted = commit_msg.format();
 
     println!("\n{}", formatted);
-    println!("\nCommit message created successfully!");
+    
+    // Create the actual git commit
+    git::create_commit(std::path::Path::new("."), &formatted)?;
+    
+    println!("\n✅ Commit created successfully!");
 
     Ok(())
 }

@@ -141,24 +141,37 @@ pub fn create_commit(path: &Path, message: &str) -> Result<String, GitError> {
         .find_tree(oid)
         .map_err(|e| GitError::OperationFailed(e.to_string()))?;
 
-    let head = repo
-        .head()
-        .map_err(|e| GitError::OperationFailed(e.to_string()))?;
-
-    let parent_commit = repo
-        .find_commit(
-            head.target()
-                .ok_or_else(|| GitError::OperationFailed("HEAD is detached".to_string()))?,
-        )
-        .map_err(|e| GitError::OperationFailed(e.to_string()))?;
-
     let sig = repo
         .signature()
         .map_err(|e| GitError::OperationFailed(e.to_string()))?;
 
-    let oid = repo
-        .commit(Some("HEAD"), &sig, &sig, message, &tree, &[&parent_commit])
-        .map_err(|e| GitError::OperationFailed(e.to_string()))?;
+    // Handle both normal commits (with parent) and initial commits (unborn branch)
+    let oid = match repo.head() {
+        Ok(head) => {
+            // Normal case: existing HEAD
+            let parent_commit = repo
+                .find_commit(
+                    head.target()
+                        .ok_or_else(|| GitError::OperationFailed("HEAD is detached".to_string()))?,
+                )
+                .map_err(|e| GitError::OperationFailed(e.to_string()))?;
+
+            repo.commit(
+                Some("HEAD"),
+                &sig,
+                &sig,
+                message,
+                &tree,
+                &[&parent_commit],
+            )
+            .map_err(|e| GitError::OperationFailed(e.to_string()))?
+        }
+        Err(_) => {
+            // Initial commit on unborn branch (no parents)
+            repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &[])
+                .map_err(|e| GitError::OperationFailed(e.to_string()))?
+        }
+    };
 
     Ok(oid.to_string())
 }
