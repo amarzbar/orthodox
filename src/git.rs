@@ -156,15 +156,8 @@ pub fn create_commit(path: &Path, message: &str) -> Result<String, GitError> {
                 )
                 .map_err(|e| GitError::OperationFailed(e.to_string()))?;
 
-            repo.commit(
-                Some("HEAD"),
-                &sig,
-                &sig,
-                message,
-                &tree,
-                &[&parent_commit],
-            )
-            .map_err(|e| GitError::OperationFailed(e.to_string()))?
+            repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &[&parent_commit])
+                .map_err(|e| GitError::OperationFailed(e.to_string()))?
         }
         Err(_) => {
             // Initial commit on unborn branch (no parents)
